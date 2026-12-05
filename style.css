@@ -212,4 +212,10 @@ footer {
     .mobile-controls {
         display: block;
     }
+    .instructions-panel {
+    background: rgba(255,255,255,0.1);
+    padding: 10px;
+    border-radius: 8px;
+    margin: 10px 0;
+}
 }
