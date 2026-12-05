@@ -449,8 +449,8 @@ function levelComplete() {
     gameStarted = false;
 
     if (level === 1) {
-        difficulty = "Hard";
-document.getElementById("difficulty").textContent = difficulty;
+//         difficulty = "Hard";
+// document.getElementById("difficulty").textContent = difficulty;
         showOverlay(
             "🎉 LEVEL 1 COMPLETED!",
             "Excellent! You reached the safe shelter. Get ready for Level 2!",
@@ -572,8 +572,13 @@ function updateScore(points) {
     document.getElementById("score").textContent =
         "Score: " + score;
 }
-let difficulty = "Hard";
-document.getElementById("difficulty").textContent = difficulty;
+// let difficulty = "Hard";
+// document.getElementById("difficulty").textContent = difficulty;
+// let weather = "Stormy ⛈";
+// document.getElementById("weather").textContent = weather;
+if (level === 2) {
+    document.getElementById("weather").textContent = "Extreme Storm 🌪";
+}
 setInterval(() => {
     timeLeft--;
     document.getElementById("timer").textContent = "Time: " + timeLeft;
