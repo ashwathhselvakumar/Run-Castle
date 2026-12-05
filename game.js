@@ -490,7 +490,6 @@ function endGame(won, message) {
     if (animationId) {
         cancelAnimationFrame(animationId);
     }
-
     if (won) {
     document.getElementById("overlayTitle").textContent =
         "🎉 VICTORY!";
@@ -499,7 +498,7 @@ function endGame(won, message) {
         "You survived the storm and reached safety!";
 }
 
-
+    
     showOverlay(
         won ? "🏆 VICTORY!" : "💀 GAME OVER",
         message + " Final Score: " + score,
