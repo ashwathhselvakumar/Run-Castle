@@ -506,7 +506,14 @@ function endGame(won, message) {
         restartGame
     );
 }
+let highScore = localStorage.getItem("highScore") || 0;
 
+document.getElementById("highScore").textContent = highScore;
+if (score > highScore) {
+    highScore = score;
+    localStorage.setItem("highScore", highScore);
+    document.getElementById("highScore").textContent = highScore;
+}
 // Overlay helper
 function showOverlay(title, message, buttonText, action) {
     overlay.style.display = "flex";
