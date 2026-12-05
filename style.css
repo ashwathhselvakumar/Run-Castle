@@ -231,7 +231,14 @@ footer {
 .obstacle {
     animation: shake 1s infinite;
 }
+button {
+    transition: all 0.3s ease;
+}
 
+button:hover {
+    opacity: 0.9;
+    transform: translateY(-2px);
+}
 @keyframes shake {
     0% { transform: translateX(0); }
     25% { transform: translateX(2px); }
