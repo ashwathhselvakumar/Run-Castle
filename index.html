@@ -1,136 +1,900 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Storm Chaser - G0163</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Storm Chaser - Survival Game</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #071321;
+    color: white;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+.game-container {
+    width: 100%;
+    max-width: 950px;
+    background: #102438;
+    border: 1px solid #28445c;
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 0 35px #00bfff22;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+}
+
+h1 {
+    color: #53d8ff;
+    font-size: 27px;
+    letter-spacing: 2px;
+}
+
+.subtitle {
+    color: #a4b9cc;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.hud {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.hud-item {
+    background: #1a344b;
+    border: 1px solid #34546c;
+    border-radius: 9px;
+    padding: 10px 15px;
+    font-size: 13px;
+}
+
+.hud-item span {
+    color: #53d8ff;
+    font-weight: bold;
+}
+
+.canvas-wrap {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 2px solid #42627b;
+    background: #0b1c2c;
+}
+
+canvas {
+    width: 100%;
+    display: block;
+    touch-action: none;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    background: #061321dd;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 5;
+}
+
+.overlay.hidden {
+    display: none;
+}
+
+.panel {
+    max-width: 430px;
+}
+
+.panel h2 {
+    font-size: 34px;
+    color: #54dcff;
+    margin-bottom: 12px;
+}
+
+.panel p {
+    color: #c1d1df;
+    line-height: 1.7;
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+button {
+    border: none;
+    border-radius: 9px;
+    padding: 12px 23px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .2s;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
+.primary {
+    background: #00bfff;
+    color: #041521;
+}
+
+.secondary {
+    background: #29465d;
+    color: white;
+}
+
+.controls-info {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    color: #a7bdcf;
+    font-size: 12px;
+}
+
+.mobile-controls {
+    display: none;
+    justify-content: center;
+    margin-top: 18px;
+}
+
+.dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 48px);
+    gap: 5px;
+}
+
+.dpad button {
+    background: #24465f;
+    color: white;
+    padding: 5px;
+    font-size: 20px;
+    touch-action: none;
+    user-select: none;
+}
+
+.up { grid-column: 2; grid-row: 1; }
+.left { grid-column: 1; grid-row: 2; }
+.down { grid-column: 2; grid-row: 2; }
+.right { grid-column: 3; grid-row: 2; }
+
+@media(max-width:600px) {
+    .mobile-controls {
+        display: flex;
+    }
+
+    h1 { font-size: 21px; }
+
+    .game-container {
+        padding: 10px;
+    }
+
+    .hud-item {
+        padding: 8px 10px;
+        font-size: 11px;
+    }
+
+    .panel h2 { font-size: 26px; }
+}
+</style>
 </head>
+
 <body>
 
-    <div class="game-container">
+<div class="game-container">
 
-        <header>
-            <div>
-                <h1>⛈ STORM CHASER</h1>
-                <p>Survive the storm. Reach the shelters.</p>
-            </div>
-            <span class="game-id">G0163</span>
-        </header>
-
-        <section class="dashboard">
-            <div class="stat">
-                <span>LIVES</span>
-                <strong id="lives">❤️ ❤️ ❤️</strong>
-            </div>
-
-            <div class="stat">
-                <span>LEVEL</span>
-                <strong id="level">1</strong>
-            </div>
-
-            <div class="stat">
-                <span>SCORE</span>
-                <strong id="score">0</strong>
-            </div>
-
-            <div class="stat">
-                <span>TIME</span>
-                <strong id="timer">60</strong>
-            </div>
-
-            <div class="stat">
-                <span>SHELTERS</span>
-                <strong id="shelters">0 / 1</strong>
-            </div>
-        </section>
-
-        <div class="instructions" id="instructions">
-            Level 1: Reach the glowing safe shelter.
-            Avoid storms and obstacles!
+    <div class="header">
+        <div>
+            <h1>⛈ STORM CHASER</h1>
+            <div class="subtitle">SURVIVE THE STORM. REACH THE SHELTER.</div>
         </div>
 
-        <div class="canvas-wrapper">
-            <canvas id="gameCanvas" width="800" height="500"></canvas>
+        <div class="hud">
+            <div class="hud-item">LEVEL: <span id="level">1</span></div>
+            <div class="hud-item">SCORE: <span id="score">0</span></div>
+            <div class="hud-item">TIME: <span id="timer">60</span>s</div>
+        </div>
+    </div>
 
-            <div id="overlay" class="overlay">
-                <div class="overlay-content">
-                    <h2 id="overlayTitle">STORM CHASER</h2>
-                    <p id="overlayMessage">
-                        Survive the storm and reach safety!
-                    </p>
-                    <button id="mainButton" onclick="startGame()">
-                        START GAME
-                    </button>
-                    <button id="nextButton" onclick="nextLevel()" hidden>
-                        NEXT LEVEL
-                    </button>
-                </div>
+    <div class="canvas-wrap">
+
+        <canvas id="gameCanvas" width="900" height="520"></canvas>
+
+        <div class="overlay" id="overlay">
+            <div class="panel">
+                <h2 id="overlayTitle">⛈ STORM CHASER</h2>
+                <p id="overlayText">
+                    A dangerous storm is approaching!
+                    Navigate through obstacles and reach the safe shelter.
+                    Avoid the red storm cells.
+                    <br><br>
+                    Use ARROW KEYS or WASD to move.
+                </p>
+                <button class="primary" id="startBtn">START GAME</button>
             </div>
         </div>
-
-        <div class="controls">
-            <button onclick="pauseGame()">⏸ Pause</button>
-            <button onclick="resumeGame()">▶ Resume</button>
-            <button onclick="restartGame()">↻ Restart</button>
-        </div>
-
-        <div class="mobile-controls">
-            <button onclick="movePlayer(0,-1)">▲</button>
-            <div>
-                <button onclick="movePlayer(-1,0)">◀</button>
-                <button onclick="movePlayer(0,1)">▼</button>
-                <button onclick="movePlayer(1,0)">▶</button>
-            </div>
-        </div>
-
-        <footer>
-            Use Arrow Keys or WASD to move your player.
-            Reach all shelters before time runs out!
-        </footer>
 
     </div>
-    <div class="stat">
-    <span>WEATHER</span>
-    <strong id="weather">⛈ STORMY</strong>
+
+    <div class="controls-info">
+        <span>🎮 Move: Arrow Keys / WASD</span>
+        <span>🟢 Safe Shelter</span>
+        <span>🔴 Dangerous Storm</span>
+        <span>⚡ Avoid obstacles</span>
+    </div>
+
+    <div class="mobile-controls">
+        <div class="dpad">
+            <button class="up" data-key="ArrowUp">▲</button>
+            <button class="left" data-key="ArrowLeft">◀</button>
+            <button class="down" data-key="ArrowDown">▼</button>
+            <button class="right" data-key="ArrowRight">▶</button>
+        </div>
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:10px;margin-top:15px">
+        <button class="secondary" id="restartBtn">↻ RESTART</button>
+    </div>
+
 </div>
 
-    <script src="game.js"></script>
-    <div class="stat">
-    <span>HIGH SCORE</span>
-    <strong id="highScore">0</strong>
-    <div class="stat">
-    <span>WEATHER</span>
-    <strong id="weather">⛈ STORMY</strong>
-</div>
-<div class="instructions-panel">
-    <h3>How to Play</h3>
-    <ul>
-        <li>Use WASD or Arrow Keys to move.</li>
-        <li>Avoid storms and obstacles.</li>
-        <li>Reach all shelters before time runs out.</li>
-    </ul>
-</div>
-<div class="stat">
-    <span>SPEED</span>
-    <strong id="speed">Normal</strong>
-</div>
-<div class="stat">
-    <span>HIGH SCORE</span>
-    <strong id="highScore">0</strong>
-</div>
-<div class="stat">
-    <span>HIGH SCORE</span>
-    <strong id="highScore">0</strong>
-</div>
-<div class="stat">
-    <span>DIFFICULTY</span>
-    <strong id="difficulty">Easy</strong>
-</div>
-<div class="stat">
-    <span>WEATHER</span>
-    <strong id="weather">Stormy ⛈</strong>
-</div>
-</div>
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const overlay = document.getElementById("overlay");
+const overlayTitle = document.getElementById("overlayTitle");
+const overlayText = document.getElementById("overlayText");
+const startBtn = document.getElementById("startBtn");
+
+const levelDisplay = document.getElementById("level");
+const scoreDisplay = document.getElementById("score");
+const timerDisplay = document.getElementById("timer");
+
+const W = canvas.width;
+const H = canvas.height;
+
+let gameState = "menu";
+let level = 1;
+let score = 0;
+let timeLeft = 60;
+let lastTime = 0;
+let elapsed = 0;
+let animationId = null;
+
+const keys = {};
+const rain = [];
+const particles = [];
+
+let lightning = 0;
+
+const player = {
+    x: 65,
+    y: 250,
+    r: 13,
+    speed: 230
+};
+
+let shelters = [];
+let obstacles = [];
+let storms = [];
+
+function random(min, max) {
+    return Math.random() * (max - min) + min;
+}
+
+function distance(x1, y1, x2, y2) {
+    return Math.hypot(x2 - x1, y2 - y1);
+}
+
+function createRain() {
+    rain.length = 0;
+
+    for (let i = 0; i < 160; i++) {
+        rain.push({
+            x: random(0, W),
+            y: random(0, H),
+            speed: random(300, 650),
+            length: random(5, 14)
+        });
+    }
+}
+
+function resetPlayer() {
+    player.x = 65;
+    player.y = 250;
+}
+
+function setupLevel(n) {
+    level = n;
+    resetPlayer();
+
+    if (n === 1) {
+        timeLeft = 60;
+
+        shelters = [
+            { x: 820, y: 250, r: 30, reached: false }
+        ];
+
+        obstacles = [
+            { x: 190, y: 0, w: 30, h: 190 },
+            { x: 190, y: 270, w: 30, h: 250 },
+            { x: 350, y: 130, w: 30, h: 270 },
+            { x: 500, y: 0, w: 30, h: 200 },
+            { x: 500, y: 280, w: 30, h: 240 },
+            { x: 670, y: 140, w: 30, h: 250 }
+        ];
+
+        storms = [
+            {
+                x: 420, y: 70,
+                vx: 0, vy: 140,
+                r: 27,
+                minX: 260, maxX: 610,
+                minY: 50, maxY: 460,
+                speed: 140
+            }
+        ];
+
+    } else {
+        timeLeft = 75;
+
+        shelters = [
+            { x: 820, y: 100, r: 28, reached: false },
+            { x: 820, y: 420, r: 28, reached: false }
+        ];
+
+        obstacles = [
+            { x: 160, y: 0, w: 28, h: 160 },
+            { x: 160, y: 230, w: 28, h: 290 },
+
+            { x: 300, y: 110, w: 28, h: 280 },
+
+            { x: 430, y: 0, w: 28, h: 170 },
+            { x: 430, y: 240, w: 28, h: 280 },
+
+            { x: 570, y: 120, w: 28, h: 280 },
+
+            { x: 700, y: 0, w: 28, h: 170 },
+            { x: 700, y: 350, w: 28, h: 170 }
+        ];
+
+        storms = [
+            {
+                x: 250, y: 65,
+                vx: 160, vy: 0,
+                r: 27,
+                minX: 200, maxX: 390,
+                minY: 40, maxY: 480,
+                speed: 190
+            },
+            {
+                x: 520, y: 450,
+                vx: 0, vy: -190,
+                r: 29,
+                minX: 480, maxX: 680,
+                minY: 50, maxY: 480,
+                speed: 220
+            },
+            {
+                x: 730, y: 250,
+                vx: 0, vy: 180,
+                r: 23,
+                minX: 620, maxX: 780,
+                minY: 80, maxY: 450,
+                speed: 200
+            }
+        ];
+    }
+
+    levelDisplay.textContent = level;
+    timerDisplay.textContent = timeLeft;
+    scoreDisplay.textContent = score;
+}
+
+function startGame() {
+    if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+    }
+
+    score = 0;
+    elapsed = 0;
+
+    setupLevel(1);
+
+    gameState = "playing";
+    overlay.classList.add("hidden");
+
+    scoreDisplay.textContent = score;
+
+    lastTime = performance.now();
+
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+function startLevelTwo() {
+    setupLevel(2);
+    gameState = "playing";
+    overlay.classList.add("hidden");
+
+    lastTime = performance.now();
+
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+function showOverlay(title, message, buttonText, callback) {
+    gameState = "finished";
+
+    overlayTitle.textContent = title;
+    overlayText.innerHTML = message;
+    startBtn.textContent = buttonText;
+
+    startBtn.onclick = callback;
+
+    overlay.classList.remove("hidden");
+}
+
+function winLevel() {
+    score += Math.ceil(timeLeft * 10);
+    scoreDisplay.textContent = score;
+
+    if (level === 1) {
+        showOverlay(
+            "LEVEL 1 COMPLETE! 🎉",
+            "Excellent survival! You reached the first shelter.<br><br>Level 2 contains two shelters and faster storms.",
+            "PLAY LEVEL 2",
+            startLevelTwo
+        );
+    } else {
+        showOverlay(
+            "🏆 YOU SURVIVED!",
+            "Congratulations! You survived both storm levels!<br><br>Final Score: " + score,
+            "PLAY AGAIN",
+            startGame
+        );
+    }
+}
+
+function loseGame(reason) {
+    showOverlay(
+        "GAME OVER! 🌩",
+        reason + "<br><br>Final Score: " + score,
+        "TRY AGAIN",
+        startGame
+    );
+}
+
+// Collision: circle vs rectangle
+function circleRectCollision(cx, cy, radius, rect) {
+    let closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    let closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+
+    return distance(cx, cy, closestX, closestY) < radius;
+}
+
+function update(dt) {
+    if (gameState !== "playing") return;
+
+    elapsed += dt;
+    timeLeft -= dt;
+
+    if (timeLeft <= 0) {
+        timeLeft = 0;
+        timerDisplay.textContent = 0;
+        loseGame("⏰ Time is over!");
+        return;
+    }
+
+    timerDisplay.textContent = Math.ceil(timeLeft);
+
+    let dx = 0;
+    let dy = 0;
+
+    if (keys["ArrowUp"] || keys["w"] || keys["W"]) dy--;
+    if (keys["ArrowDown"] || keys["s"] || keys["S"]) dy++;
+    if (keys["ArrowLeft"] || keys["a"] || keys["A"]) dx--;
+    if (keys["ArrowRight"] || keys["d"] || keys["D"]) dx++;
+
+    if (dx !== 0 && dy !== 0) {
+        dx *= 0.7071;
+        dy *= 0.7071;
+    }
+
+    const oldX = player.x;
+    const oldY = player.y;
+
+    player.x += dx * player.speed * dt;
+    player.y += dy * player.speed * dt;
+
+    player.x = Math.max(player.r, Math.min(W - player.r, player.x));
+    player.y = Math.max(player.r, Math.min(H - player.r, player.y));
+
+    for (const obstacle of obstacles) {
+        if (circleRectCollision(
+            player.x, player.y, player.r, obstacle
+        )) {
+            player.x = oldX;
+            player.y = oldY;
+            break;
+        }
+    }
+
+    // Update moving storms
+    for (const storm of storms) {
+        storm.x += storm.vx * dt;
+        storm.y += storm.vy * dt;
+
+        if (storm.x < storm.minX || storm.x > storm.maxX) {
+            storm.vx *= -1;
+        }
+
+        if (storm.y < storm.minY || storm.y > storm.maxY) {
+            storm.vy *= -1;
+        }
+
+        // Storm collision
+        if (distance(
+            player.x, player.y,
+            storm.x, storm.y
+        ) < player.r + storm.r - 3) {
+            loseGame("🌪 You were caught by a storm cell!");
+            return;
+        }
+    }
+
+    // Shelter collision
+    for (const shelter of shelters) {
+        if (!shelter.reached &&
+            distance(
+                player.x, player.y,
+                shelter.x, shelter.y
+            ) < player.r + shelter.r) {
+
+            shelter.reached = true;
+            score += 100;
+
+            scoreDisplay.textContent = score;
+
+            for (let i = 0; i < 25; i++) {
+                particles.push({
+                    x: shelter.x,
+                    y: shelter.y,
+                    vx: random(-120, 120),
+                    vy: random(-120, 120),
+                    life: 1,
+                    color: "#52ffab"
+                });
+            }
+        }
+    }
+
+    // Check whether all shelters are reached
+    if (shelters.every(s => s.reached)) {
+        winLevel();
+        return;
+    }
+
+    // Rain animation
+    for (const drop of rain) {
+        drop.x -= 130 * dt;
+        drop.y += drop.speed * dt;
+
+        if (drop.y > H) {
+            drop.y = -15;
+            drop.x = random(0, W);
+        }
+
+        if (drop.x < 0) drop.x = W;
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    if (Math.random() < 0.002) {
+        lightning = 0.2;
+    }
+
+    lightning = Math.max(0, lightning - dt);
+}
+
+function drawBackground() {
+    const gradient = ctx.createLinearGradient(0, 0, W, H);
+
+    gradient.addColorStop(0, "#102b40");
+    gradient.addColorStop(1, "#071524");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, W, H);
+
+    // Ground grid
+    ctx.strokeStyle = "#28425744";
+    ctx.lineWidth = 1;
+
+    for (let x = 0; x < W; x += 45) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+    }
+
+    for (let y = 0; y < H; y += 45) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+    }
+
+    // Animated rain
+    ctx.strokeStyle = "#81c9ff55";
+    ctx.lineWidth = 1;
+
+    for (const drop of rain) {
+        ctx.beginPath();
+        ctx.moveTo(drop.x, drop.y);
+        ctx.lineTo(drop.x - 5, drop.y + drop.length);
+        ctx.stroke();
+    }
+
+    // Lightning flash
+    if (lightning > 0) {
+        ctx.fillStyle = "rgba(180,220,255," + lightning * 0.5 + ")";
+        ctx.fillRect(0, 0, W, H);
+    }
+}
+
+function drawObstacles() {
+    for (const o of obstacles) {
+        ctx.fillStyle = "#42576a";
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+
+        ctx.strokeStyle = "#7892a8";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+
+        ctx.fillStyle = "#283b4b";
+        ctx.fillRect(o.x + 5, o.y, 4, o.h);
+    }
+}
+
+function drawShelters() {
+    for (const s of shelters) {
+        ctx.save();
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r + 10, 0, Math.PI * 2);
+
+        ctx.fillStyle = s.reached
+            ? "#00ff9d22"
+            : "#00ff9d18";
+
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+
+        ctx.fillStyle = s.reached ? "#00b879" : "#126e60";
+        ctx.fill();
+
+        ctx.strokeStyle = "#4dffb4";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "white";
+        ctx.font = "bold 18px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(s.reached ? "✓" : "🏠", s.x, s.y);
+
+        ctx.restore();
+    }
+}
+
+function drawStorms() {
+    for (const s of storms) {
+        ctx.save();
+
+        const glow = ctx.createRadialGradient(
+            s.x, s.y, 5,
+            s.x, s.y, s.r + 25
+        );
+
+        glow.addColorStop(0, "#ff3030bb");
+        glow.addColorStop(1, "#ff202000");
+
+        ctx.fillStyle = glow;
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r + 25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#8d2635";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#ff5c65";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffb2b2";
+        ctx.font = "bold 24px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("⚡", s.x, s.y);
+
+        ctx.restore();
+    }
+}
+
+function drawPlayer() {
+    ctx.save();
+
+    // Glow
+    ctx.shadowColor = "#43ddff";
+    ctx.shadowBlur = 20;
+
+    ctx.fillStyle = "#31cfff";
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#082438";
+    ctx.font = "bold 12px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("P", player.x, player.y);
+
+    ctx.restore();
+}
+
+function drawParticles() {
+    for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+}
+
+function drawLabels() {
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = "#8cffe0";
+    ctx.fillText("SAFE ZONE", shelters[0].x, shelters[0].y - 43);
+
+    if (level === 2) {
+        ctx.fillText("SAFE ZONE", shelters[1].x, shelters[1].y - 43);
+    }
+
+    ctx.fillStyle = "#ff8888";
+    ctx.fillText("STORM HAZARD", storms[0].x, storms[0].y - 43);
+}
+
+function draw() {
+    drawBackground();
+    drawObstacles();
+    drawShelters();
+    drawStorms();
+    drawPlayer();
+    drawParticles();
+    drawLabels();
+}
+
+function gameLoop(timestamp) {
+    if (gameState !== "playing") {
+        animationId = null;
+        return;
+    }
+
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.035);
+    lastTime = timestamp;
+
+    update(dt);
+    draw();
+
+    if (gameState === "playing") {
+        animationId = requestAnimationFrame(gameLoop);
+    } else {
+        animationId = null;
+    }
+}
+
+// Keyboard controls
+window.addEventListener("keydown", e => {
+    if ([
+        "ArrowUp", "ArrowDown",
+        "ArrowLeft", "ArrowRight",
+        " "
+    ].includes(e.key)) {
+        e.preventDefault();
+    }
+
+    keys[e.key] = true;
+});
+
+window.addEventListener("keyup", e => {
+    keys[e.key] = false;
+});
+
+// Mobile controls
+document.querySelectorAll(".dpad button").forEach(button => {
+    const key = button.dataset.key;
+
+    button.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        keys[key] = true;
+        button.setPointerCapture(e.pointerId);
+    });
+
+    const release = () => {
+        keys[key] = false;
+    };
+
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+});
+
+window.addEventListener("blur", () => {
+    Object.keys(keys).forEach(k => keys[k] = false);
+});
+
+startBtn.addEventListener("click", startGame);
+
+document.getElementById("restartBtn").addEventListener("click", () => {
+    startGame();
+});
+
+createRain();
+setupLevel(1);
+draw();
+
+</script>
+<link rel="stylesheet" href="style.css">
 </body>
 </html>

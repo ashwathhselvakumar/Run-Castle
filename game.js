@@ -1,619 +1,586 @@
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const CELL = 40;
-const COLS = 20;
-const ROWS = 12;
+const overlay = document.getElementById("overlay");
+const overlayTitle = document.getElementById("overlayTitle");
+const overlayText = document.getElementById("overlayText");
+const startBtn = document.getElementById("startBtn");
 
+const levelDisplay = document.getElementById("level");
+const scoreDisplay = document.getElementById("score");
+const timerDisplay = document.getElementById("timer");
+
+const W = canvas.width;
+const H = canvas.height;
+
+let gameState = "menu";
 let level = 1;
 let score = 0;
-let lives = 3;
 let timeLeft = 60;
-let collected = 0;
+let lastTime = 0;
+let lightning = 0;
+let animationId = null;
 
-let player = { x: 1, y: 1 };
+const keys = {};
+const rain = [];
+const particles = [];
+
+const player = {
+    x: 65,
+    y: 250,
+    r: 13,
+    speed: 230
+};
+
 let shelters = [];
 let obstacles = [];
 let storms = [];
 
-let running = false;
-let gameStarted = false;
-let gameEnded = false;
+function random(min, max) {
+    return Math.random() * (max - min) + min;
+}
 
-let lastTimer = 0;
-let lastStormMove = 0;
-let animationId = null;
+function distance(x1, y1, x2, y2) {
+    return Math.hypot(x2 - x1, y2 - y1);
+}
 
-const overlay = document.getElementById("overlay");
-const overlayTitle = document.getElementById("overlayTitle");
-const overlayMessage = document.getElementById("overlayMessage");
-const mainButton = document.getElementById("mainButton");
-const nextButton = document.getElementById("nextButton");
+function createRain() {
+    rain.length = 0;
 
-function createLevel() {
-    player = { x: 1, y: 1 };
-    collected = 0;
-    lives = 3;
-    timeLeft = level === 1 ? 60 : 90;
+    for (let i = 0; i < 160; i++) {
+        rain.push({
+            x: random(0, W),
+            y: random(0, H),
+            speed: random(300, 650),
+            length: random(5, 14)
+        });
+    }
+}
 
-    shelters = level === 1
-        ? [{ x: 18, y: 10 }]
-        : [
-            { x: 17, y: 2 },
-            { x: 18, y: 10 }
+function resetPlayer() {
+    player.x = 65;
+    player.y = 250;
+}
+
+function setupLevel(n) {
+    level = n;
+    resetPlayer();
+
+    if (n === 1) {
+        timeLeft = 60;
+
+        shelters = [
+            { x: 820, y: 250, r: 30, reached: false }
         ];
 
-    obstacles = [
-        { x: 4, y: 1 }, { x: 4, y: 2 },
-        { x: 4, y: 3 }, { x: 4, y: 4 },
-        { x: 8, y: 6 }, { x: 9, y: 6 },
-        { x: 10, y: 6 }, { x: 11, y: 6 },
-        { x: 14, y: 2 }, { x: 14, y: 3 },
-        { x: 14, y: 4 }, { x: 14, y: 5 },
-        { x: 6, y: 9 }, { x: 7, y: 9 }
-    ];
-
-    storms = level === 1
-        ? [
-            { x: 8, y: 2, dx: 1, dy: 0, min: 6, max: 12 }
-        ]
-        : [
-            { x: 7, y: 2, dx: 1, dy: 0, min: 5, max: 12 },
-            { x: 15, y: 8, dx: 0, dy: 1, min: 6, max: 10 },
-            { x: 3, y: 7, dx: 1, dy: 0, min: 2, max: 9 }
+        obstacles = [
+            { x: 190, y: 0, w: 30, h: 190 },
+            { x: 190, y: 270, w: 30, h: 250 },
+            { x: 350, y: 130, w: 30, h: 270 },
+            { x: 500, y: 0, w: 30, h: 200 },
+            { x: 500, y: 280, w: 30, h: 240 },
+            { x: 670, y: 140, w: 30, h: 250 }
         ];
 
-    updateHUD();
-    drawGame();
-}
-
-function updateHUD() {
-    document.getElementById("lives").textContent =
-        "❤️ ".repeat(lives) || "💔";
-
-    document.getElementById("level").textContent = level;
-    document.getElementById("score").textContent = score;
-    document.getElementById("timer").textContent = timeLeft;
-
-    document.getElementById("shelters").textContent =
-        `${collected} / ${shelters.length}`;
-
-    document.getElementById("instructions").textContent =
-        level === 1
-        ? "Level 1: Reach the glowing safe shelter. Avoid storms and obstacles!"
-        : "Level 2: Reach BOTH safe shelters while avoiding multiple moving storms!";
-}
-
-function drawGame() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Background
-    ctx.fillStyle = "#0b1728";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Grid
-    ctx.strokeStyle = "rgba(100,160,210,0.10)";
-    ctx.lineWidth = 1;
-
-    for (let x = 0; x <= canvas.width; x += CELL) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
-        ctx.stroke();
-    }
-
-    for (let y = 0; y <= canvas.height; y += CELL) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvas.width, y);
-        ctx.stroke();
-    }
-
-    // Obstacles
-    obstacles.forEach(obstacle => {
-        ctx.fillStyle = "#536477";
-        ctx.fillRect(
-            obstacle.x * CELL + 3,
-            obstacle.y * CELL + 3,
-            CELL - 6,
-            CELL - 6
-        );
-
-        ctx.fillStyle = "#8194a9";
-        ctx.fillRect(
-            obstacle.x * CELL + 7,
-            obstacle.y * CELL + 7,
-            CELL - 14,
-            CELL - 14
-        );
-    });
-
-    // Safe shelters
-    shelters.forEach((shelter, index) => {
-        if (shelter.collected) return;
-
-        ctx.save();
-
-        ctx.shadowColor = "#00ff9d";
-        ctx.shadowBlur = 20;
-
-        ctx.fillStyle = "#00b878";
-        ctx.beginPath();
-        ctx.arc(
-            shelter.x * CELL + CELL / 2,
-            shelter.y * CELL + CELL / 2,
-            15,
-            0,
-            Math.PI * 2
-        );
-        ctx.fill();
-
-        ctx.restore();
-
-        ctx.fillStyle = "white";
-        ctx.font = "18px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(
-            "🏠",
-            shelter.x * CELL + CELL / 2,
-            shelter.y * CELL + 27
-        );
-    });
-
-    // Storm cells
-    storms.forEach(storm => {
-        ctx.save();
-
-        ctx.shadowColor = "#ff3d70";
-        ctx.shadowBlur = 20;
-
-        ctx.fillStyle = "#9b315b";
-        ctx.beginPath();
-        ctx.arc(
-            storm.x * CELL + 20,
-            storm.y * CELL + 20,
-            17,
-            0,
-            Math.PI * 2
-        );
-        ctx.fill();
-
-        ctx.restore();
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "22px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(
-            "⚡",
-            storm.x * CELL + 20,
-            storm.y * CELL + 28
-        );
-    });
-
-    // Player
-    ctx.save();
-
-    ctx.shadowColor = "#45d9ff";
-    ctx.shadowBlur = 20;
-
-    ctx.fillStyle = "#20bfff";
-    ctx.beginPath();
-    ctx.arc(
-        player.x * CELL + 20,
-        player.y * CELL + 20,
-        15,
-        0,
-        Math.PI * 2
-    );
-    ctx.fill();
-
-    ctx.restore();
-
-    ctx.fillStyle = "white";
-    ctx.font = "20px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText(
-        "🧍",
-        player.x * CELL + 20,
-        player.y * CELL + 27
-    );
-}
-
-// Check obstacle collision
-function isObstacle(x, y) {
-    return obstacles.some(
-        obstacle => obstacle.x === x && obstacle.y === y
-    );
-}
-
-// Check storm collision
-function checkStormCollision() {
-    return storms.some(
-        storm => storm.x === player.x && storm.y === player.y
-    );
-}
-
-// Player movement
-function movePlayer(dx, dy) {
-    if (!running || gameEnded) return;
-
-    const newX = player.x + dx;
-    const newY = player.y + dy;
-
-    // Boundary check
-    if (
-        newX < 0 ||
-        newX >= COLS ||
-        newY < 0 ||
-        newY >= ROWS
-    ) return;
-
-    // Obstacle check
-    if (isObstacle(newX, newY)) return;
-
-    player.x = newX;
-    player.y = newY;
-
-    score += 5;
-
-    // Storm collision
-    if (checkStormCollision()) {
-        hitStorm();
-        return;
-    }
-
-    // Shelter collection
-    shelters.forEach(shelter => {
-        if (
-            !shelter.collected &&
-            player.x === shelter.x &&
-            player.y === shelter.y
-        ) {
-            shelter.collected = true;
-            collected++;
-            score += 100;
-
-            updateHUD();
-
-            if (collected === shelters.length) {
-                levelComplete();
+        storms = [
+            {
+                x: 420, y: 70,
+                vx: 0, vy: 140,
+                r: 27,
+                minX: 260, maxX: 610,
+                minY: 50, maxY: 460
             }
-        }
-    });
+        ];
 
-    updateHUD();
-    drawGame();
-}
+    } else {
+        timeLeft = 75;
 
-function hitStorm() {
-    lives--;
+        shelters = [
+            { x: 820, y: 100, r: 28, reached: false },
+            { x: 820, y: 420, r: 28, reached: false }
+        ];
 
-    updateHUD();
+        obstacles = [
+            { x: 160, y: 0, w: 28, h: 160 },
+            { x: 160, y: 230, w: 28, h: 290 },
+            { x: 300, y: 110, w: 28, h: 280 },
+            { x: 430, y: 0, w: 28, h: 170 },
+            { x: 430, y: 240, w: 28, h: 280 },
+            { x: 570, y: 120, w: 28, h: 280 },
+            { x: 700, y: 0, w: 28, h: 170 },
+            { x: 700, y: 350, w: 28, h: 170 }
+        ];
 
-    if (lives <= 0) {
-        endGame(false, "A storm caught you! You ran out of lives.");
-        return;
+        storms = [
+            {
+                x: 250, y: 65,
+                vx: 160, vy: 0,
+                r: 27,
+                minX: 200, maxX: 390,
+                minY: 40, maxY: 480
+            },
+            {
+                x: 520, y: 450,
+                vx: 0, vy: -190,
+                r: 29,
+                minX: 480, maxX: 680,
+                minY: 50, maxY: 480
+            },
+            {
+                x: 730, y: 250,
+                vx: 0, vy: 180,
+                r: 23,
+                minX: 620, maxX: 780,
+                minY: 80, maxY: 450
+            }
+        ];
     }
 
-    // Return player to starting point
-    player = { x: 1, y: 1 };
-
-    document.getElementById("instructions").textContent =
-        "⚠ Storm collision! You lost one life. Be careful!";
-
-    drawGame();
+    levelDisplay.textContent = level;
+    timerDisplay.textContent = timeLeft;
+    scoreDisplay.textContent = score;
 }
 
-// Move storms automatically
-function moveStorms() {
-    storms.forEach(storm => {
-        let nextX = storm.x + storm.dx;
-        let nextY = storm.y + storm.dy;
-
-        if (
-            nextX < 1 ||
-            nextX >= COLS - 1 ||
-            nextY < 1 ||
-            nextY >= ROWS - 1 ||
-            isObstacle(nextX, nextY)
-        ) {
-            storm.dx *= -1;
-            storm.dy *= -1;
-
-            nextX = storm.x + storm.dx;
-            nextY = storm.y + storm.dy;
-        }
-
-        if (
-            !isObstacle(nextX, nextY) &&
-            nextX >= 0 && nextX < COLS &&
-            nextY >= 0 && nextY < ROWS
-        ) {
-            storm.x = nextX;
-            storm.y = nextY;
-        }
-    });
-
-    if (checkStormCollision()) {
-        hitStorm();
-    }
-
-    drawGame();
-}
-
-// Start game
 function startGame() {
-    if (gameStarted && !gameEnded) return;
-
-    gameStarted = true;
-    gameEnded = false;
-    running = true;
-
-    overlay.style.display = "none";
-
-    lastTimer = Date.now();
-    lastStormMove = Date.now();
-
-    gameLoop();
-}
-
-// Main game loop
-function gameLoop() {
-    if (!running || gameEnded) return;
-
-    const now = Date.now();
-
-    // Countdown timer
-    if (now - lastTimer >= 1000) {
-        timeLeft--;
-        lastTimer = now;
-        updateHUD();
-
-        if (timeLeft <= 0) {
-            endGame(false, "Time is over! You couldn't reach safety.");
-            return;
-        }
-    }
-
-    // Storm movement
-    if (now - lastStormMove >= 700) {
-        moveStorms();
-        lastStormMove = now;
-    }
-
-    drawGame();
-
-    animationId = requestAnimationFrame(gameLoop);
-}
-
-// Pause
-function pauseGame() {
-    if (!running) return;
-
-    running = false;
-
     if (animationId) {
         cancelAnimationFrame(animationId);
-    }
-
-    showOverlay(
-        "⏸ GAME PAUSED",
-        "Take a break. Resume when you are ready.",
-        "RESUME",
-        resumeGame
-    );
-}
-
-// Resume
-function resumeGame() {
-    if (gameEnded || !gameStarted) return;
-
-    running = true;
-    overlay.style.display = "none";
-
-    lastTimer = Date.now();
-    lastStormMove = Date.now();
-
-    gameLoop();
-}
-
-// Restart
-function restartGame() {
-    if (animationId) {
-        cancelAnimationFrame(animationId);
+        animationId = null;
     }
 
     score = 0;
-    gameStarted = false;
-    gameEnded = false;
-    running = false;
+    setupLevel(1);
 
-    createLevel();
+    gameState = "playing";
+    overlay.classList.add("hidden");
 
-    showOverlay(
-        "STORM CHASER",
-        "Get ready! Reach the safe shelters.",
-        "START GAME",
-        startGame
-    );
+    lastTime = performance.now();
+    animationId = requestAnimationFrame(gameLoop);
 }
 
-// Level completed
-function levelComplete() {
-    running = false;
+function startLevelTwo() {
+    setupLevel(2);
+    gameState = "playing";
+    overlay.classList.add("hidden");
 
-    if (animationId) {
-        cancelAnimationFrame(animationId);
-    }
+    lastTime = performance.now();
+    animationId = requestAnimationFrame(gameLoop);
+}
 
-    gameStarted = false;
+function showOverlay(title, message, buttonText, callback) {
+    gameState = "finished";
+
+    overlayTitle.textContent = title;
+    overlayText.innerHTML = message;
+    startBtn.textContent = buttonText;
+    startBtn.onclick = callback;
+
+    overlay.classList.remove("hidden");
+}
+
+function winLevel() {
+    score += Math.ceil(timeLeft * 10);
+    scoreDisplay.textContent = score;
 
     if (level === 1) {
-//         difficulty = "Hard";
-// document.getElementById("difficulty").textContent = difficulty;
         showOverlay(
-            "🎉 LEVEL 1 COMPLETED!",
-            "Excellent! You reached the safe shelter. Get ready for Level 2!",
-            "NEXT LEVEL",
-            nextLevel
+            "LEVEL 1 COMPLETE!",
+            "Excellent survival! You reached the first shelter.<br><br>Level 2 has two shelters and faster storms.",
+            "PLAY LEVEL 2",
+            startLevelTwo
         );
     } else {
-        endGame(true, "Amazing! You survived both levels and reached all shelters!");
-    }
-}
-
-// Next level
-function nextLevel() {
-    if (level === 1) {
-        level = 2;
-        createLevel();
-
-        gameStarted = false;
-        gameEnded = false;
-        running = false;
-
         showOverlay(
-            "LEVEL 2 - ADVANCED",
-            "Two shelters! Multiple storms! Reach both shelters safely.",
-            "START LEVEL 2",
+            "YOU SURVIVED!",
+            "Congratulations! You survived both levels!<br><br>Final Score: " + score,
+            "PLAY AGAIN",
             startGame
         );
     }
 }
 
-// Game Over / Victory
-function endGame(won, message) {
-    running = false;
-    gameEnded = true;
-    gameStarted = false;
-
-    if (animationId) {
-        cancelAnimationFrame(animationId);
-    }
-    if (won) {
-    document.getElementById("overlayTitle").textContent =
-        "🎉 VICTORY!";
-
-    document.getElementById("overlayMessage").textContent =
-        "You survived the storm and reached safety!";
-}
-
-    
+function loseGame(reason) {
     showOverlay(
-        won ? "🏆 VICTORY!" : "💀 GAME OVER",
-        message + " Final Score: " + score,
-        "PLAY AGAIN",
-        restartGame
+        "GAME OVER!",
+        reason + "<br><br>Final Score: " + score,
+        "TRY AGAIN",
+        startGame
     );
 }
-let highScore = localStorage.getItem("highScore") || 0;
 
-document.getElementById("highScore").textContent = highScore;
-if (score > highScore) {
-    highScore = score;
-    localStorage.setItem("highScore", highScore);
-    document.getElementById("highScore").textContent = highScore;
-}
-// Overlay helper
-function showOverlay(title, message, buttonText, action) {
-    overlay.style.display = "flex";
+function circleRectCollision(cx, cy, radius, rect) {
+    const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
 
-    overlayTitle.textContent = title;
-    overlayMessage.textContent = message;
-
-    mainButton.textContent = buttonText;
-    mainButton.hidden = false;
-    mainButton.onclick = action;
-
-    nextButton.hidden = true;
+    return distance(cx, cy, closestX, closestY) < radius;
 }
 
-function startGame() {
-    timeLeft = 60;
+function update(dt) {
+    if (gameState !== "playing") return;
 
-    if (level === 2) {
-        timeLeft = 45;
-    }
-
-    document.getElementById("timer").textContent = timeLeft;
-}
-// Keyboard controls
-document.addEventListener("keydown", function(event) {
-    const key = event.key.toLowerCase();
-
-    const controls = [
-        "arrowup", "arrowdown",
-        "arrowleft", "arrowright",
-        "w", "a", "s", "d",
-        " "
-    ];
-
-    if (controls.includes(key)) {
-        event.preventDefault();
-    }
-
-    if (key === "arrowup" || key === "w") {
-        movePlayer(0, -1);
-    }
-
-    if (key === "arrowdown" || key === "s") {
-        movePlayer(0, 1);
-    }
-
-    if (key === "arrowleft" || key === "a") {
-        movePlayer(-1, 0);
-    }
-
-    if (key === "arrowright" || key === "d") {
-        movePlayer(1, 0);
-    }
-
-    if (key === "p" || key === "escape") {
-        if (running) pauseGame();
-        else if (gameStarted && !gameEnded) resumeGame();
-    }
-
-    if (key === "r") {
-        restartGame();
-    }
-});
-function showLevelComplete() {
-    document.getElementById("levelComplete").style.display = "block";
-}
-// Initial setup
-createLevel();
-showVictoryScreen();
-function showVictoryScreen() {
-    document.getElementById("victoryScreen").style.display = "block";
-}
-let playerSpeed = 5;
-
-document.getElementById("speed").textContent =
-    "Speed: " + playerSpeed;
-// updateScore(100);
-function updateScore(points) {
-    score += points;
-    document.getElementById("score").textContent =
-        "Score: " + score;
-}
-// let difficulty = "Hard";
-// document.getElementById("difficulty").textContent = difficulty;
-// let weather = "Stormy ⛈";
-// document.getElementById("weather").textContent = weather;
-if (level === 2) {
-    document.getElementById("weather").textContent = "Extreme Storm 🌪";
-}
-setInterval(() => {
-    timeLeft--;
-    document.getElementById("timer").textContent = "Time: " + timeLeft;
+    timeLeft -= dt;
 
     if (timeLeft <= 0) {
-        alert("Game Over!");
+        timeLeft = 0;
+        timerDisplay.textContent = 0;
+        loseGame("Time is over!");
+        return;
     }
-}, 1000);
-showOverlay(
-    "⛈ STORM CHASER",
-    "Survive the storms. Find the safe shelters. Good luck!",
-    "START GAME",
-    startGame
-);
+
+    timerDisplay.textContent = Math.ceil(timeLeft);
+
+    let dx = 0;
+    let dy = 0;
+
+    if (keys.ArrowUp || keys.w || keys.W) dy--;
+    if (keys.ArrowDown || keys.s || keys.S) dy++;
+    if (keys.ArrowLeft || keys.a || keys.A) dx--;
+    if (keys.ArrowRight || keys.d || keys.D) dx++;
+
+    if (dx && dy) {
+        dx *= 0.7071;
+        dy *= 0.7071;
+    }
+
+    const oldX = player.x;
+    const oldY = player.y;
+
+    player.x += dx * player.speed * dt;
+    player.y += dy * player.speed * dt;
+
+    player.x = Math.max(player.r, Math.min(W - player.r, player.x));
+    player.y = Math.max(player.r, Math.min(H - player.r, player.y));
+
+    for (const obstacle of obstacles) {
+        if (circleRectCollision(player.x, player.y, player.r, obstacle)) {
+            player.x = oldX;
+            player.y = oldY;
+            break;
+        }
+    }
+
+    // Moving storm hazards
+    for (const storm of storms) {
+        storm.x += storm.vx * dt;
+        storm.y += storm.vy * dt;
+
+        if (storm.x < storm.minX || storm.x > storm.maxX) {
+            storm.vx *= -1;
+        }
+
+        if (storm.y < storm.minY || storm.y > storm.maxY) {
+            storm.vy *= -1;
+        }
+
+        if (distance(player.x, player.y, storm.x, storm.y) <
+            player.r + storm.r - 3) {
+            loseGame("You were caught by a storm cell!");
+            return;
+        }
+    }
+
+    // Shelter collision
+    for (const shelter of shelters) {
+        if (!shelter.reached &&
+            distance(player.x, player.y, shelter.x, shelter.y) <
+            player.r + shelter.r) {
+
+            shelter.reached = true;
+            score += 100;
+            scoreDisplay.textContent = score;
+
+            for (let i = 0; i < 25; i++) {
+                particles.push({
+                    x: shelter.x,
+                    y: shelter.y,
+                    vx: random(-120, 120),
+                    vy: random(-120, 120),
+                    life: 1,
+                    color: "#52ffab"
+                });
+            }
+        }
+    }
+
+    if (shelters.every(s => s.reached)) {
+        winLevel();
+        return;
+    }
+
+    // Rain movement
+    for (const drop of rain) {
+        drop.x -= 130 * dt;
+        drop.y += drop.speed * dt;
+
+        if (drop.y > H) {
+            drop.y = -15;
+            drop.x = random(0, W);
+        }
+
+        if (drop.x < 0) drop.x = W;
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+
+        if (p.life <= 0) {
+            particles.splice(i, 1);
+        }
+    }
+
+    if (Math.random() < 0.002) {
+        lightning = 0.2;
+    }
+
+    lightning = Math.max(0, lightning - dt);
+}
+
+function drawBackground() {
+    const gradient = ctx.createLinearGradient(0, 0, W, H);
+    gradient.addColorStop(0, "#102b40");
+    gradient.addColorStop(1, "#071524");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "#28425744";
+
+    for (let x = 0; x < W; x += 45) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+    }
+
+    for (let y = 0; y < H; y += 45) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+    }
+
+    ctx.strokeStyle = "#81c9ff55";
+
+    for (const drop of rain) {
+        ctx.beginPath();
+        ctx.moveTo(drop.x, drop.y);
+        ctx.lineTo(drop.x - 5, drop.y + drop.length);
+        ctx.stroke();
+    }
+
+    if (lightning > 0) {
+        ctx.fillStyle = `rgba(180,220,255,${lightning * 0.5})`;
+        ctx.fillRect(0, 0, W, H);
+    }
+}
+
+function drawObstacles() {
+    for (const o of obstacles) {
+        ctx.fillStyle = "#42576a";
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+
+        ctx.strokeStyle = "#7892a8";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+
+        ctx.fillStyle = "#283b4b";
+        ctx.fillRect(o.x + 5, o.y, 4, o.h);
+    }
+}
+
+function drawShelters() {
+    for (const s of shelters) {
+        ctx.save();
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r + 10, 0, Math.PI * 2);
+        ctx.fillStyle = "#00ff9d22";
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+
+        ctx.fillStyle = s.reached ? "#00b879" : "#126e60";
+        ctx.fill();
+
+        ctx.strokeStyle = "#4dffb4";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "white";
+        ctx.font = "bold 18px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(s.reached ? "✓" : "🏠", s.x, s.y);
+
+        ctx.restore();
+    }
+}
+
+function drawStorms() {
+    for (const s of storms) {
+        ctx.save();
+
+        const glow = ctx.createRadialGradient(
+            s.x, s.y, 5, s.x, s.y, s.r + 25
+        );
+
+        glow.addColorStop(0, "#ff3030bb");
+        glow.addColorStop(1, "#ff202000");
+
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r + 25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#8d2635";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#ff5c65";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffb2b2";
+        ctx.font = "bold 24px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("⚡", s.x, s.y);
+
+        ctx.restore();
+    }
+}
+
+function drawPlayer() {
+    ctx.save();
+
+    ctx.shadowColor = "#43ddff";
+    ctx.shadowBlur = 20;
+
+    ctx.fillStyle = "#31cfff";
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#082438";
+    ctx.font = "bold 12px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("P", player.x, player.y);
+
+    ctx.restore();
+}
+
+function drawParticles() {
+    for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+}
+
+function drawLabels() {
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "center";
+
+    for (const shelter of shelters) {
+        ctx.fillStyle = "#8cffe0";
+        ctx.fillText("SAFE ZONE", shelter.x, shelter.y - 43);
+    }
+
+    for (const storm of storms) {
+        ctx.fillStyle = "#ff8888";
+        ctx.fillText("STORM HAZARD", storm.x, storm.y - 43);
+    }
+}
+
+function draw() {
+    drawBackground();
+    drawObstacles();
+    drawShelters();
+    drawStorms();
+    drawPlayer();
+    drawParticles();
+    drawLabels();
+}
+
+function gameLoop(timestamp) {
+    if (gameState !== "playing") {
+        animationId = null;
+        return;
+    }
+
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.035);
+    lastTime = timestamp;
+
+    update(dt);
+    draw();
+
+    if (gameState === "playing") {
+        animationId = requestAnimationFrame(gameLoop);
+    } else {
+        animationId = null;
+    }
+}
+
+// Keyboard controls
+window.addEventListener("keydown", e => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
+        e.preventDefault();
+    }
+
+    keys[e.key] = true;
+});
+
+window.addEventListener("keyup", e => {
+    keys[e.key] = false;
+});
+
+// Mobile touch controls
+document.querySelectorAll(".dpad button").forEach(button => {
+    const key = button.dataset.key;
+
+    button.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        keys[key] = true;
+        button.setPointerCapture(e.pointerId);
+    });
+
+    const release = () => {
+        keys[key] = false;
+    };
+
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+});
+
+window.addEventListener("blur", () => {
+    Object.keys(keys).forEach(key => keys[key] = false);
+});
+
+// Buttons
+startBtn.addEventListener("click", startGame);
+
+document.getElementById("restartBtn").addEventListener("click", startGame);
+
+// Initialize
+createRain();
+setupLevel(1);
+draw();
