@@ -212,6 +212,9 @@ footer {
     .mobile-controls {
         display: block;
     }
+    .mobile-controls button:hover {
+    transform: scale(1.1);
+}
     .instructions-panel {
     background: rgba(255,255,255,0.1);
     padding: 10px;
