@@ -556,8 +556,10 @@ function showLevelComplete() {
 }
 // Initial setup
 createLevel();
-let timeLeft = 60;
-
+showVictoryScreen();
+function showVictoryScreen() {
+    document.getElementById("victoryScreen").style.display = "block";
+}
 setInterval(() => {
     timeLeft--;
     document.getElementById("timer").textContent = "Time: " + timeLeft;
