@@ -556,7 +556,16 @@ function showLevelComplete() {
 }
 // Initial setup
 createLevel();
+let timeLeft = 60;
 
+setInterval(() => {
+    timeLeft--;
+    document.getElementById("timer").textContent = "Time: " + timeLeft;
+
+    if (timeLeft <= 0) {
+        alert("Game Over!");
+    }
+}, 1000);
 showOverlay(
     "⛈ STORM CHASER",
     "Survive the storms. Find the safe shelters. Good luck!",
