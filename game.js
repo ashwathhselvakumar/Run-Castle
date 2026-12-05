@@ -551,7 +551,9 @@ document.addEventListener("keydown", function(event) {
         restartGame();
     }
 });
-
+function showLevelComplete() {
+    document.getElementById("levelComplete").style.display = "block";
+}
 // Initial setup
 createLevel();
 
