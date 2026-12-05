@@ -561,7 +561,7 @@ function showVictoryScreen() {
     document.getElementById("victoryScreen").style.display = "block";
 }
 
-updateScore(100);
+// updateScore(100);
 function updateScore(points) {
     score += points;
     document.getElementById("score").textContent =
