@@ -512,6 +512,13 @@ function showOverlay(title, message, buttonText, action) {
 
     nextButton.hidden = true;
 }
+function startGame() {
+    timeLeft = 60;
+    document.getElementById("timer").textContent = timeLeft;
+    if (level === 2) {
+    timeLeft = 45;
+}
+}
 
 // Keyboard controls
 document.addEventListener("keydown", function(event) {
