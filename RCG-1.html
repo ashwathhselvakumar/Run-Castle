@@ -77,7 +77,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <body>
 <div class="game">
 <header>
- <h1>⚔ RUNE CASTLE ⚔</h1>
+ <h1>⚔ RUN CASTLE ⚔</h1>
  <div class="subtitle">THE ANCIENT GATES AWAIT YOUR WISDOM</div>
 </header>
 
@@ -89,7 +89,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 </div>
 
 <div class="message" id="message">
- Rotate all rune stones to unlock the castle gate!
+ Rotate all run stones to unlock the castle gate!
 </div>
 
 <div class="board" id="board"></div>
@@ -101,13 +101,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
  <button onclick="move(1,0)">RIGHT ➡</button>
 </div>
 <div style="text-align:center;color:#e5bd70;margin:10px">
-  ✨ Ancient Rune Challenge – Restore the Lost Magic ✨
+  ✨ Ancient Run Challenge – Restore the Lost Magic ✨
 </div>
 <p style="text-align:center;color:#b8c5d9;font-size:14px">
   Solve the Ancient Puzzles. Unlock the Lost Castle.
 
 <div class="instructions">
- Click each golden rune stone to rotate it.<br>
+ Click each goldenrun stone to rotate it.<br>
  Match the target symbols to unlock the gate.<br>
  Move your explorer to the gate to finish the level.
 </div>
@@ -129,14 +129,14 @@ button:disabled{opacity:.4;cursor:not-allowed}
 const levels=[
  {
   targets:[1,2,3],
-  runes:[{x:1,y:1},{x:3,y:1},{x:2,y:3}],
+  runs:[{x:1,y:1},{x:3,y:1},{x:2,y:3}],
   player:{x:0,y:4},gate:{x:4,y:0},
   walls:[[2,0],[0,2],[4,2],[1,3]],
   switches:[]
  },
  {
   targets:[2,1,3,2],
-  runes:[{x:1,y:0},{x:3,y:0},{x:1,y:3},{x:3,y:3}],
+  runs:[{x:1,y:0},{x:3,y:0},{x:1,y:3},{x:3,y:3}],
   player:{x:0,y:4},gate:{x:4,y:0},
   walls:[[2,0],[0,2],[4,2],[2,3]],
   switches:[{x:0,y:1,active:false},{x:4,y:3,active:false}]
@@ -150,8 +150,8 @@ let timerInterval;
 function setup(){
  const data=levels[level];
  player={...data.player};
- runes=data.runes.map(r=>({...r}));
- angles=runes.map(()=>0);
+ runs=data.runes.map(r=>({...r}));
+ angles=runs.map(()=>0);
  switches=data.switches.map(s=>({...s}));
  moves=0;finished=false;
  time=120;
@@ -234,7 +234,7 @@ function check(){
    '✨ THE CASTLE GATE IS OPEN! Reach the gate!';
  }else{
   document.getElementById('message').textContent=
-   'Rotate the runes and activate all switches!';
+   'Rotate theruns and activate all switches!';
  }
 }
 
@@ -246,7 +246,7 @@ function move(dx,dy){
  if(runes.some(r=>r.x===nx&&r.y===ny))return;
  if(nx===4&&ny===0&&!unlocked()){
   document.getElementById('message').textContent=
-   '🔒 The gate is locked! Solve the rune puzzle first.';
+   '🔒 The gate is locked! Solve the run puzzle first.';
   return;
  }
  player.x=nx;player.y=ny;
