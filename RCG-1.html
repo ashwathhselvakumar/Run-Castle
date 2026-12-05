@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rune Castle</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#10131c;color:#f5e8c8;
+ font-family:Georgia,serif;min-height:100vh;
+ display:flex;justify-content:center;align-items:center;
+ padding:15px;
+}
+.game{
+ width:100%;max-width:850px;background:#1b202c;
+ border:2px solid #806333;border-radius:18px;
+ padding:22px;box-shadow:0 0 35px #000;
+}
+header{text-align:center}
+h1{color:#e5bd70;letter-spacing:5px;margin:5px}
+.subtitle{color:#aaa;font-size:13px}
+.stats{display:flex;justify-content:space-around;gap:8px;
+ flex-wrap:wrap;margin:20px 0}
+.stat{background:#292f3d;padding:12px 20px;border-radius:9px;
+ text-align:center;min-width:100px}
+.stat small{display:block;color:#aaa;margin-bottom:5px}
+.stat strong{font-size:20px;color:#f4cc78}
+.message{text-align:center;min-height:45px;color:#d8c18d}
+.board{
+ display:grid;grid-template-columns:repeat(5,65px);
+ gap:9px;justify-content:center;margin:20px auto;
+}
+.tile{
+ width:65px;height:65px;border-radius:10px;
+ background:#303746;border:1px solid #596174;
+ display:flex;align-items:center;justify-content:center;
+ font-size:27px;position:relative;
+}
+.rune{
+ cursor:pointer;background:#423522;border:2px solid #c39a50;
+ box-shadow:0 0 12px #bd8b3544;
+ transition:.2s;
+}
+.rune:hover{transform:scale(1.06);background:#614a27}
+.rune span{display:block;transition:.2s}
+.wall{background:#151923;border-color:#343b49}
+.player{background:#294a50;border:2px solid #65c9c3}
+.gate{background:#49351d;border:2px solid #d5aa55}
+.switch{cursor:pointer;background:#333c49;border:2px solid #7993a8}
+.switch.active{background:#28634d;border-color:#70e5a6}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+button{
+ background:#9a7135;color:#fff1d0;border:0;
+ border-radius:8px;padding:12px 20px;
+ cursor:pointer;font-weight:bold;font-size:14px;
+}
+button:hover{background:#bd914b}
+button:disabled{opacity:.4;cursor:not-allowed}
+.instructions{text-align:center;color:#aaa;font-size:13px;
+ line-height:1.7;margin:18px 0}
+.overlay{
+ position:fixed;inset:0;background:#000b;display:none;
+ align-items:center;justify-content:center;padding:20px;
+}
+.panel{background:#202838;border:2px solid #c59a50;
+ padding:35px;border-radius:15px;text-align:center;max-width:400px}
+.panel h2{color:#eac477}
+@media(max-width:430px){
+ .board{grid-template-columns:repeat(5,55px);gap:6px}
+ .tile{width:55px;height:55px;font-size:23px}
+ .game{padding:13px}
+}
+</style>
+</head>
+<body>
+<div class="game">
+<header>
+ <h1>⚔ RUNE CASTLE ⚔</h1>
+ <div class="subtitle">THE ANCIENT GATES AWAIT YOUR WISDOM</div>
+</header>
+
+<div class="stats">
+ <div class="stat"><small>LEVEL</small><strong id="level">1 / 2</strong></div>
+ <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
+ <div class="stat"><small>TIME</small><strong id="timer">120</strong></div>
+ <div class="stat"><small>ROTATIONS</small><strong id="moves">0</strong></div>
+</div>
+
+<div class="message" id="message">
+ Rotate all rune stones to unlock the castle gate!
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="controls">
+ <button onclick="move(-1,0)">⬅ LEFT</button>
+ <button onclick="move(0,-1)">⬆ UP</button>
+ <button onclick="move(0,1)">⬇ DOWN</button>
+ <button onclick="move(1,0)">RIGHT ➡</button>
+</div>
+
+<div class="instructions">
+ Click each golden rune stone to rotate it.<br>
+ Match the target symbols to unlock the gate.<br>
+ Move your explorer to the gate to finish the level.
+</div>
+
+<div class="controls">
+ <button onclick="restart()">↻ RESTART</button>
+</div>
+</div>
+
+<div class="overlay" id="overlay">
+ <div class="panel">
+  <h2 id="resultTitle">LEVEL COMPLETE!</h2>
+  <p id="resultText"></p>
+  <button id="nextBtn" onclick="nextLevel()">CONTINUE</button>
+ </div>
+</div>
+
+<script>
+const levels=[
+ {
+  targets:[1,2,3],
+  runes:[{x:1,y:1},{x:3,y:1},{x:2,y:3}],
+  player:{x:0,y:4},gate:{x:4,y:0},
+  walls:[[2,0],[0,2],[4,2],[1,3]],
+  switches:[]
+ },
+ {
+  targets:[2,1,3,2],
+  runes:[{x:1,y:0},{x:3,y:0},{x:1,y:3},{x:3,y:3}],
+  player:{x:0,y:4},gate:{x:4,y:0},
+  walls:[[2,0],[0,2],[4,2],[2,3]],
+  switches:[{x:0,y:1,active:false},{x:4,y:3,active:false}]
+ }
+];
+
+let level=0,score=0,moves=0,time=120;
+let player,angles,runes,switches,finished=false;
+let timerInterval;
+
+function setup(){
+ const data=levels[level];
+ player={...data.player};
+ runes=data.runes.map(r=>({...r}));
+ angles=runes.map(()=>0);
+ switches=data.switches.map(s=>({...s}));
+ moves=0;finished=false;
+ time=120;
+ document.getElementById('overlay').style.display='none';
+ update();
+ render();
+ clearInterval(timerInterval);
+ timerInterval=setInterval(()=>{
+  if(finished)return;
+  time--;
+  document.getElementById('timer').textContent=time;
+  if(time<=0)endGame(false);
+ },1000);
+}
+
+function update(){
+ document.getElementById('level').textContent=(level+1)+' / 2';
+ document.getElementById('score').textContent=score;
+ document.getElementById('timer').textContent=time;
+ document.getElementById('moves').textContent=moves;
+}
+
+function render(){
+ const board=document.getElementById('board');
+ board.innerHTML='';
+ for(let y=0;y<5;y++){
+  for(let x=0;x<5;x++){
+   const cell=document.createElement('div');
+   cell.className='tile';
+   const wall=levels[level].walls.some(w=>w[0]===x&&w[1]===y);
+   const ri=runes.findIndex(r=>r.x===x&&r.y===y);
+   const si=switches.findIndex(s=>s.x===x&&s.y===y);
+   if(player.x===x&&player.y===y){
+    cell.classList.add('player');cell.textContent='🧙';
+   }else if(ri!==-1){
+    cell.classList.add('rune');
+    const symbols=['✦','◆','✧','◈'];
+    cell.innerHTML='<span style="transform:rotate('+
+      (angles[ri]*90)+'deg)">'+symbols[angles[ri]]+'</span>';
+    cell.title='Click to rotate';
+    cell.onclick=()=>rotate(ri);
+   }else if(si!==-1){
+    cell.classList.add('switch');
+    if(switches[si].active)cell.classList.add('active');
+    cell.textContent=switches[si].active?'●':'○';
+    cell.onclick=()=>toggleSwitch(si);
+   }else if(x===4&&y===0){
+    cell.classList.add('gate');
+    cell.textContent=unlocked()?'🚪':'🔒';
+   }else if(wall){
+    cell.classList.add('wall');cell.textContent='▧';
+   }else{
+    cell.textContent='·';
+   }
+   board.appendChild(cell);
+  }
+ }
+}
+
+function rotate(i){
+ if(finished)return;
+ angles[i]=(angles[i]+1)%4;
+ moves++;update();render();check();
+}
+
+function unlocked(){
+ return angles.every((a,i)=>a===levels[level].targets[i])
+ && switches.every(s=>s.active);
+}
+
+function toggleSwitch(i){
+ if(finished)return;
+ switches[i].active=!switches[i].active;
+ moves++;update();render();check();
+}
+
+function check(){
+ if(unlocked()){
+  document.getElementById('message').textContent=
+   '✨ THE CASTLE GATE IS OPEN! Reach the gate!';
+ }else{
+  document.getElementById('message').textContent=
+   'Rotate the runes and activate all switches!';
+ }
+}
+
+function move(dx,dy){
+ if(finished)return;
+ const nx=player.x+dx,ny=player.y+dy;
+ if(nx<0||nx>4||ny<0||ny>4)return;
+ if(levels[level].walls.some(w=>w[0]===nx&&w[1]===ny))return;
+ if(runes.some(r=>r.x===nx&&r.y===ny))return;
+ if(nx===4&&ny===0&&!unlocked()){
+  document.getElementById('message').textContent=
+   '🔒 The gate is locked! Solve the rune puzzle first.';
+  return;
+ }
+ player.x=nx;player.y=ny;
+ render();
+ if(nx===4&&ny===0&&unlocked()){
+  score+=100+(time*2);
+  update();
+  endGame(true);
+ }
+}
+
+function endGame(won){
+ finished=true;
+ clearInterval(timerInterval);
+ document.getElementById('overlay').style.display='flex';
+ document.getElementById('resultTitle').textContent=
+  won?'🏆 LEVEL COMPLETE!':'⏳ TIME UP!';
+ document.getElementById('resultText').textContent=
+  won?'You unlocked the ancient castle! Score: '+score:
+  'The ancient magic has faded. Try again!';
+ document.getElementById('nextBtn').textContent=
+  won?(level===0?'NEXT LEVEL':'PLAY AGAIN'):'RETRY';
+ document.getElementById('message').textContent=
+  won?'The castle welcomes its new hero!':'Time has run out!';
+}
+
+function nextLevel(){
+ if(!finished)return;
+ if(level===0){
+  level=1;setup();
+ }else{
+  level=0;score=0;setup();
+ }
+}
+
+function restart(){score=0;level=0;setup();}
+
+document.addEventListener('keydown',e=>{
+ const keys={
+  ArrowLeft:[-1,0],ArrowRight:[1,0],
+  ArrowUp:[0,-1],ArrowDown:[0,1]
+ };
+ if(keys[e.key]){
+  e.preventDefault();move(...keys[e.key]);
+ }
+});
+
+setup();
+</script>
+</body>
+</html>
