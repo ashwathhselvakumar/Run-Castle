@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Storm Chaser - G0163</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="game-container">
+
+        <header>
+            <div>
+                <h1>⛈ STORM CHASER</h1>
+                <p>Survive the storm. Reach the shelters.</p>
+            </div>
+            <span class="game-id">G0163</span>
+        </header>
+
+        <section class="dashboard">
+            <div class="stat">
+                <span>LIVES</span>
+                <strong id="lives">❤️ ❤️ ❤️</strong>
+            </div>
+
+            <div class="stat">
+                <span>LEVEL</span>
+                <strong id="level">1</strong>
+            </div>
+
+            <div class="stat">
+                <span>SCORE</span>
+                <strong id="score">0</strong>
+            </div>
+
+            <div class="stat">
+                <span>TIME</span>
+                <strong id="timer">60</strong>
+            </div>
+
+            <div class="stat">
+                <span>SHELTERS</span>
+                <strong id="shelters">0 / 1</strong>
+            </div>
+        </section>
+
+        <div class="instructions" id="instructions">
+            Level 1: Reach the glowing safe shelter.
+            Avoid storms and obstacles!
+        </div>
+
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+            <div id="overlay" class="overlay">
+                <div class="overlay-content">
+                    <h2 id="overlayTitle">STORM CHASER</h2>
+                    <p id="overlayMessage">
+                        Survive the storm and reach safety!
+                    </p>
+                    <button id="mainButton" onclick="startGame()">
+                        START GAME
+                    </button>
+                    <button id="nextButton" onclick="nextLevel()" hidden>
+                        NEXT LEVEL
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button onclick="pauseGame()">⏸ Pause</button>
+            <button onclick="resumeGame()">▶ Resume</button>
+            <button onclick="restartGame()">↻ Restart</button>
+        </div>
+
+        <div class="mobile-controls">
+            <button onclick="movePlayer(0,-1)">▲</button>
+            <div>
+                <button onclick="movePlayer(-1,0)">◀</button>
+                <button onclick="movePlayer(0,1)">▼</button>
+                <button onclick="movePlayer(1,0)">▶</button>
+            </div>
+        </div>
+
+        <footer>
+            Use Arrow Keys or WASD to move your player.
+            Reach all shelters before time runs out!
+        </footer>
+
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
