@@ -560,7 +560,10 @@ showVictoryScreen();
 function showVictoryScreen() {
     document.getElementById("victoryScreen").style.display = "block";
 }
+let playerSpeed = 5;
 
+document.getElementById("speed").textContent =
+    "Speed: " + playerSpeed;
 // updateScore(100);
 function updateScore(points) {
     score += points;
