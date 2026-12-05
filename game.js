@@ -560,6 +560,13 @@ showVictoryScreen();
 function showVictoryScreen() {
     document.getElementById("victoryScreen").style.display = "block";
 }
+let score = 0;
+updateScore(100);
+function updateScore(points) {
+    score += points;
+    document.getElementById("score").textContent =
+        "Score: " + score;
+}
 setInterval(() => {
     timeLeft--;
     document.getElementById("timer").textContent = "Time: " + timeLeft;
